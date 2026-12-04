@@ -1,0 +1,138 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}Overview | TaskFlow{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <h1>Good to see you, {{ user.username }}!</h1>
+        <p>Here's what's happening across your workspace today.</p>
+    </div>
+
+    <a href="{% url 'create_project' %}" class="btn btn-primary">
+        <i data-lucide="plus"></i> New Project
+    </a>
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <div class="stat-top">
+            Total Projects
+            <span class="stat-icon"><i data-lucide="folder-kanban"></i></span>
+        </div>
+        <h2>{{ total_projects }}</h2>
+        <small>Projects you're collaborating on</small>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            Total Tasks
+            <span class="stat-icon"><i data-lucide="list-checks"></i></span>
+        </div>
+        <h2>{{ total_tasks }}</h2>
+        <small>Tasks across your projects</small>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            Completed Tasks
+            <span class="stat-icon"><i data-lucide="check-circle-2"></i></span>
+        </div>
+        <h2>{{ completed_tasks }}</h2>
+        <small>Successfully completed</small>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">
+            Pending Tasks
+            <span class="stat-icon"><i data-lucide="clock-3"></i></span>
+        </div>
+        <h2>{{ pending_tasks }}</h2>
+        <small>Still in progress or to do</small>
+    </div>
+
+</div>
+
+<div class="section-heading">
+    <h2>Your Projects</h2>
+    <a href="{% url 'create_project' %}">+ Create project</a>
+</div>
+
+<div class="project-grid">
+
+    {% for project in projects %}
+        <a href="{% url 'project_detail' project.id %}" class="project-card">
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                <span class="stat-icon"><i data-lucide="folder"></i></span>
+                <i data-lucide="arrow-up-right" style="width:17px;color:#999;"></i>
+            </div>
+
+            <h3>{{ project.name }}</h3>
+
+            <p>
+                {{ project.description|default:"No project description added."|truncatechars:95 }}
+            </p>
+
+            <div class="project-card-footer">
+                <span><i data-lucide="users" style="width:13px;vertical-align:middle;"></i> {{ project.members.count }} Members</span>
+                <span>{{ project.task_count }} Tasks</span>
+            </div>
+
+        </a>
+    {% empty %}
+        <div class="empty-state" style="grid-column:1/-1;">
+            <i data-lucide="folder-plus" style="width:32px;height:32px;"></i>
+            <h3>No projects yet</h3>
+            <p>Create your first project and start collaborating with your team.</p>
+            <br>
+            <a href="{% url 'create_project' %}" class="btn btn-primary">
+                <i data-lucide="plus"></i> Create Your First Project
+            </a>
+        </div>
+    {% endfor %}
+
+</div>
+
+<div class="section-heading">
+    <h2>Recent Tasks</h2>
+</div>
+
+<div class="task-list">
+
+    {% for task in recent_tasks %}
+        <div class="task-row">
+            <div>
+                <h4>{{ task.title }}</h4>
+                <small>{{ task.project.name }} ·
+                    {% if task.assigned_to %}
+                        Assigned to {{ task.assigned_to.username }}
+                    {% else %}
+                        Unassigned
+                    {% endif %}
+                </small>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span class="priority priority-{{ task.priority }}">
+                    {{ task.get_priority_display }}
+                </span>
+                <span class="status status-{{ task.status }}">
+                    {{ task.get_status_display }}
+                </span>
+            </div>
+        </div>
+    {% empty %}
+        <div class="empty-state">
+            <i data-lucide="clipboard-list" style="width:30px;height:30px;"></i>
+            <h3>No tasks available</h3>
+            <p>Your recent tasks will appear here once projects have tasks.</p>
+        </div>
+    {% endfor %}
+
+</div>
+
+{% endblock %}

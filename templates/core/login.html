@@ -1,0 +1,66 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}Login | TaskFlow{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+
+        <a href="{% url 'login' %}" class="brand">
+            <span class="brand-icon"><i data-lucide="layers"></i></span>
+            <span>TaskFlow</span>
+        </a>
+
+        <h1>Welcome back</h1>
+        <p>Sign in to continue managing your projects and collaborating with your team.</p>
+
+        {% if form.errors %}
+            <div class="alert" style="background:#fff0f1;color:#d34d62;">
+                Invalid username or password. Please try again.
+            </div>
+        {% endif %}
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="id_username">Username</label>
+                <input
+                    type="text"
+                    name="username"
+                    id="id_username"
+                    placeholder="Enter your username"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="id_password">Password</label>
+                <input
+                    type="password"
+                    name="password"
+                    id="id_password"
+                    placeholder="Enter your password"
+                    required
+                >
+            </div>
+
+            {% if next %}
+                <input type="hidden" name="next" value="{{ next }}">
+            {% endif %}
+
+            <button type="submit" class="btn btn-primary">
+                Sign In <i data-lucide="arrow-right"></i>
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Don't have an account?
+            <a href="{% url 'register' %}">Create account</a>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

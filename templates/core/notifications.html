@@ -1,0 +1,83 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}Notifications | TaskFlow{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <h1>Notifications</h1>
+        <p>Stay updated with your team's project activity.</p>
+    </div>
+
+    <form method="POST" action="{% url 'mark_all_notifications_read' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary">
+            <i data-lucide="check-check"></i> Mark all as read
+        </button>
+    </form>
+</div>
+
+<div class="section-heading">
+    <h2>Recent Activity</h2>
+    <span style="color:#85899e;font-size:12px;">
+        {{ unread_count }} unread
+    </span>
+</div>
+
+{% for notification in notifications %}
+
+    <div class="notification-item {% if not notification.is_read %}unread{% endif %}">
+
+        <div style="display:flex;gap:13px;align-items:flex-start;">
+
+            <span class="stat-icon">
+                <i data-lucide="bell"></i>
+            </span>
+
+            <div>
+                <p style="font-size:13px;line-height:1.6;">
+                    {{ notification.message }}
+                </p>
+
+                <small style="color:#85899e;">
+                    {{ notification.created_at|date:"d M Y, h:i A" }}
+                </small>
+
+                {% if notification.project %}
+                    <p style="margin-top:7px;">
+                        <a href="{% url 'project_detail' notification.project.id %}"
+                           style="color:#635bdb;font-size:12px;font-weight:600;">
+                            View Project →
+                        </a>
+                    </p>
+                {% endif %}
+            </div>
+
+        </div>
+
+        {% if not notification.is_read %}
+            <form method="POST" action="{% url 'mark_notification_read' notification.id %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary" style="padding:7px 10px;font-size:11px;">
+                    Mark read
+                </button>
+            </form>
+        {% else %}
+            <span style="color:#26966c;font-size:11px;">Read</span>
+        {% endif %}
+
+    </div>
+
+{% empty %}
+
+    <div class="empty-state">
+        <i data-lucide="bell-off" style="width:35px;height:35px;"></i>
+        <h3>You're all caught up!</h3>
+        <p>Your project notifications will appear here.</p>
+    </div>
+
+{% endfor %}
+
+{% endblock %}

@@ -1,0 +1,59 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}Create Project | TaskFlow{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <h1>Create a New Project</h1>
+        <p>Set up a workspace and bring your team together.</p>
+    </div>
+
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+        <i data-lucide="arrow-left"></i> Back
+    </a>
+</div>
+
+<div class="form-card">
+
+    <div style="margin-bottom:25px;">
+        <span class="stat-icon">
+            <i data-lucide="folder-plus"></i>
+        </span>
+        <h2 style="font-size:18px;margin-top:15px;">Project Details</h2>
+        <p style="color:#85899e;font-size:12px;margin-top:5px;">
+            Give your project a name and a short description.
+        </p>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div class="form-group">
+            <label for="{{ form.name.id_for_label }}">Project Name</label>
+            {{ form.name }}
+            {{ form.name.errors }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.description.id_for_label }}">Description</label>
+            {{ form.description }}
+            {{ form.description.errors }}
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:25px;">
+            <button type="submit" class="btn btn-primary">
+                <i data-lucide="plus"></i> Create Project
+            </button>
+
+            <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+                Cancel
+            </a>
+        </div>
+    </form>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,223 @@
+
+{% extends 'core/base.html' %}
+
+{% block title %}{{ project.name }} | TaskFlow{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <div>
+        <p style="color:#635bdb;font-weight:700;margin-bottom:8px;">PROJECT WORKSPACE</p>
+        <h1>{{ project.name }}</h1>
+        <p>{{ project.description|default:"Manage tasks and collaborate with your team." }}</p>
+    </div>
+
+    <button class="btn btn-primary" onclick="document.getElementById('taskForm').style.display='block'">
+        <i data-lucide="plus"></i> Add Task
+    </button>
+</div>
+
+<div class="form-card" id="taskForm" style="display:none;margin-bottom:25px;max-width:100%;">
+    <h2 style="margin-bottom:20px;">Create New Task</h2>
+
+    <form method="POST" action="{% url 'create_task' project.id %}">
+        {% csrf_token %}
+
+        {% for field in task_form %}
+            <div class="form-group">
+                <label>{{ field.label }}</label>
+                {{ field }}
+                {{ field.errors }}
+            </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-primary">Create Task</button>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('taskForm').style.display='none'">Cancel</button>
+    </form>
+</div>
+
+<div style="display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:28px;">
+
+    <div class="stat-card">
+        <div class="stat-top">Project Owner <span class="stat-icon"><i data-lucide="crown"></i></span></div>
+        <h3 style="font-size:16px;">{{ project.owner.username }}</h3>
+        <small>Created {{ project.created_at|date:"d M Y" }}</small>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-top">Team Members <span class="stat-icon"><i data-lucide="users"></i></span></div>
+        <h2>{{ members.count }}</h2>
+        <small>Collaborating on this project</small>
+    </div>
+
+</div>
+
+{% if is_owner %}
+<div class="form-card" style="max-width:100%;margin-bottom:28px;">
+    <h3 style="margin-bottom:14px;">Invite a team member</h3>
+
+    <form method="POST" action="{% url 'add_member' project.id %}" style="display:flex;gap:10px;flex-wrap:wrap;">
+        {% csrf_token %}
+        <input type="text" name="username" placeholder="Enter existing user's username" required style="flex:1;min-width:200px;padding:12px;border:1px solid #eaebf2;border-radius:9px;">
+        <button type="submit" class="btn btn-primary">
+            <i data-lucide="user-plus"></i> Add Member
+        </button>
+    </form>
+</div>
+{% endif %}
+
+<div class="section-heading">
+    <h2>Project Board</h2>
+    <span style="color:#85899e;font-size:12px;">{{ tasks.count }} total tasks</span>
+</div>
+
+<div class="kanban-board">
+
+    <div class="kanban-column">
+        <h3><span style="color:#d39b35;">●</span> To Do ({{ todo_tasks.count }})</h3>
+
+        {% for task in todo_tasks %}
+            <div class="kanban-task">
+                <h4>{{ task.title }}</h4>
+                <p>{{ task.description|default:"No description"|truncatechars:90 }}</p>
+
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;">
+                    <span class="priority priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                    {% if task.assigned_to %}
+                        <span class="status status-in_progress">{{ task.assigned_to.username }}</span>
+                    {% else %}
+                        <span class="status status-todo">Unassigned</span>
+                    {% endif %}
+                </div>
+
+                {% if task.due_date %}
+                    <small style="color:#85899e;">Due: {{ task.due_date|date:"d M Y" }}</small>
+                {% endif %}
+
+                <form method="POST" action="{% url 'update_task_status' task.id %}" style="margin-top:12px;">
+                    {% csrf_token %}
+                    <select name="status" onchange="this.form.submit()" style="width:100%;padding:8px;border:1px solid #eaebf2;border-radius:7px;">
+                        <option value="todo" selected>To Do</option>
+                        <option value="in_progress">Move to In Progress</option>
+                        <option value="completed">Mark Completed</option>
+                    </select>
+                </form>
+
+                <details style="margin-top:13px;">
+                    <summary style="cursor:pointer;color:#635bdb;font-size:12px;font-weight:600;">Comments ({{ task.comments.count }})</summary>
+
+                    {% for comment in task.comments.all %}
+                        <div style="border-top:1px solid #eaebf2;padding:9px 0;margin-top:9px;">
+                            <strong style="font-size:11px;">{{ comment.user.username }}</strong>
+                            <p style="font-size:12px;margin-top:4px;">{{ comment.content }}</p>
+                            <small style="color:#85899e;">{{ comment.created_at|date:"d M, h:i A" }}</small>
+                        </div>
+                    {% empty %}
+                        <p style="margin-top:10px;">No comments yet.</p>
+                    {% endfor %}
+
+                    <form method="POST" action="{% url 'add_comment' task.id %}" style="margin-top:12px;">
+                        {% csrf_token %}
+                        <textarea name="content" rows="2" placeholder="Write a comment..." required style="width:100%;padding:9px;border:1px solid #eaebf2;border-radius:7px;"></textarea>
+                        <button class="btn btn-primary" type="submit" style="margin-top:8px;padding:8px 12px;">Comment</button>
+                    </form>
+                </details>
+            </div>
+        {% empty %}
+            <p style="color:#85899e;font-size:12px;">No tasks here yet.</p>
+        {% endfor %}
+    </div>
+
+    <div class="kanban-column">
+        <h3><span style="color:#547fe0;">●</span> In Progress ({{ progress_tasks.count }})</h3>
+
+        {% for task in progress_tasks %}
+            <div class="kanban-task">
+                <h4>{{ task.title }}</h4>
+                <p>{{ task.description|default:"No description"|truncatechars:90 }}</p>
+
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;">
+                    <span class="priority priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                    {% if task.assigned_to %}
+                        <span class="status status-in_progress">{{ task.assigned_to.username }}</span>
+                    {% endif %}
+                </div>
+
+                <form method="POST" action="{% url 'update_task_status' task.id %}">
+                    {% csrf_token %}
+                    <select name="status" onchange="this.form.submit()" style="width:100%;padding:8px;border:1px solid #eaebf2;border-radius:7px;">
+                        <option value="todo">Move to To Do</option>
+                        <option value="in_progress" selected>In Progress</option>
+                        <option value="completed">Mark Completed</option>
+                    </select>
+                </form>
+
+                <details style="margin-top:13px;">
+                    <summary style="cursor:pointer;color:#635bdb;font-size:12px;font-weight:600;">Comments ({{ task.comments.count }})</summary>
+                    {% for comment in task.comments.all %}
+                        <div style="border-top:1px solid #eaebf2;padding:9px 0;margin-top:9px;">
+                            <strong style="font-size:11px;">{{ comment.user.username }}</strong>
+                            <p style="font-size:12px;margin-top:4px;">{{ comment.content }}</p>
+                        </div>
+                    {% empty %}
+                        <p style="margin-top:10px;">No comments yet.</p>
+                    {% endfor %}
+                    <form method="POST" action="{% url 'add_comment' task.id %}" style="margin-top:12px;">
+                        {% csrf_token %}
+                        <textarea name="content" rows="2" placeholder="Write a comment..." required style="width:100%;padding:9px;border:1px solid #eaebf2;border-radius:7px;"></textarea>
+                        <button class="btn btn-primary" type="submit" style="margin-top:8px;padding:8px 12px;">Comment</button>
+                    </form>
+                </details>
+            </div>
+        {% empty %}
+            <p style="color:#85899e;font-size:12px;">No tasks here yet.</p>
+        {% endfor %}
+    </div>
+
+    <div class="kanban-column">
+        <h3><span style="color:#28a879;">●</span> Completed ({{ completed_tasks.count }})</h3>
+
+        {% for task in completed_tasks %}
+            <div class="kanban-task">
+                <h4>{{ task.title }}</h4>
+                <p>{{ task.description|default:"No description"|truncatechars:90 }}</p>
+
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0;">
+                    <span class="priority priority-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                    <span class="status status-completed">Completed</span>
+                </div>
+
+                <form method="POST" action="{% url 'update_task_status' task.id %}">
+                    {% csrf_token %}
+                    <select name="status" onchange="this.form.submit()" style="width:100%;padding:8px;border:1px solid #eaebf2;border-radius:7px;">
+                        <option value="todo">Move to To Do</option>
+                        <option value="in_progress">Move to In Progress</option>
+                        <option value="completed" selected>Completed</option>
+                    </select>
+                </form>
+
+                <details style="margin-top:13px;">
+                    <summary style="cursor:pointer;color:#635bdb;font-size:12px;font-weight:600;">Comments ({{ task.comments.count }})</summary>
+                    {% for comment in task.comments.all %}
+                        <div style="border-top:1px solid #eaebf2;padding:9px 0;margin-top:9px;">
+                            <strong style="font-size:11px;">{{ comment.user.username }}</strong>
+                            <p style="font-size:12px;margin-top:4px;">{{ comment.content }}</p>
+                        </div>
+                    {% empty %}
+                        <p style="margin-top:10px;">No comments yet.</p>
+                    {% endfor %}
+                    <form method="POST" action="{% url 'add_comment' task.id %}" style="margin-top:12px;">
+                        {% csrf_token %}
+                        <textarea name="content" rows="2" placeholder="Write a comment..." required style="width:100%;padding:9px;border:1px solid #eaebf2;border-radius:7px;"></textarea>
+                        <button class="btn btn-primary" type="submit" style="margin-top:8px;padding:8px 12px;">Comment</button>
+                    </form>
+                </details>
+            </div>
+        {% empty %}
+            <p style="color:#85899e;font-size:12px;">No tasks here yet.</p>
+        {% endfor %}
+    </div>
+
+</div>
+
+{% endblock %}
